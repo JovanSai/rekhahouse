@@ -15,9 +15,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .chip{position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 10px);right:10px;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px;line-height:20px}
 .bar{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 8px}
 button{font:inherit;font-size:14px;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px}
-.pad{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:8px}
+.pad{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,56px);gap:8px}
 .pad button{border-radius:14px;padding:0;font-size:22px;touch-action:none}
-.pad .f{grid-column:2}
+.pad .f{grid-column:2;grid-row:1}
+.pad [data-k="l"]{grid-column:1;grid-row:2}
+.pad [data-k="b"]{grid-column:2;grid-row:3}
+.pad [data-k="r"]{grid-column:3;grid-row:2}
 </style>
 </head>
 <body>
@@ -106,8 +109,8 @@ function go(v){st.mode='walk';Object.assign(st,V[v],{pitch:0})}
 let last=performance.now();
 function loop(n){const dt=Math.min((n-last)/1000,0.1);last=n;
  const f=(keys.w||keys.arrowup||pad.f?1:0)-(keys.s||keys.arrowdown||pad.b?1:0);
- const turn=(keys.arrowleft||pad.l?1:0)-(keys.arrowright||pad.r?1:0);
- const side=(keys.d?1:0)-(keys.a?1:0);
+ const turn=(keys.arrowleft?1:0)-(keys.arrowright?1:0);
+ const side=(keys.d||pad.r?1:0)-(keys.a||pad.l?1:0);
  if(st.mode==='walk'){st.yaw+=turn*1.7*dt;
   const sp=(keys.shift?5:2.8)*dt,fx=-Math.sin(st.yaw),fz=-Math.cos(st.yaw);
   const dx=(fx*f+Math.cos(st.yaw)*side)*sp,dz=(fz*f-Math.sin(st.yaw)*side)*sp;
@@ -121,12 +124,13 @@ addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(st.mode==='aeri
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 let drag=null;
 C.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];C.setPointerCapture(e.pointerId)});
-C.addEventListener('pointermove',e=>{if(!drag||st.mode!=='walk')return;st.yaw-=(e.clientX-drag[0])*0.005;st.pitch=Math.max(-1.1,Math.min(1.1,st.pitch-(e.clientY-drag[1])*0.004));drag=[e.clientX,e.clientY]});
+C.addEventListener('pointermove',e=>{if(!drag||st.mode!=='walk')return;st.yaw+=(e.clientX-drag[0])*0.005;st.pitch=Math.max(-1.1,Math.min(1.1,st.pitch-(e.clientY-drag[1])*0.004));drag=[e.clientX,e.clientY]});
 C.addEventListener('pointerup',()=>drag=null);
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{b.dataset.v==='aerial'?st.mode='aerial':go(b.dataset.v)});
 document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;
- const on=e=>{e.preventDefault();if(st.mode==='aerial')go('gate');pad[k]=true},off=()=>pad[k]=false;
- b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off)});
+ const on=e=>{e.preventDefault();if(st.mode==='aerial')go('gate');pad[k]=true;b.setPointerCapture(e.pointerId)};
+ const off=e=>{pad[k]=false;if(b.hasPointerCapture(e.pointerId))b.releasePointerCapture(e.pointerId)};
+ b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',()=>pad[k]=false)});
 requestAnimationFrame(loop);
 </script>
 </body>
