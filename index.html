@@ -27,7 +27,7 @@ button{font:inherit;font-size:14px;color:var(--ink);background:var(--chip);borde
 <canvas id="c"></canvas>
 <div class="chip" id="t">Home walkthrough. Drag to look, W A S D or arrow keys to walk. You can’t go inside the house yet.</div>
 <div class="bar" id="bar">
-<button data-v="gate">Gate</button><button data-v="door">Main door</button><button data-v="park">Car parking</button><button data-v="garden">Front garden</button><button data-v="orchard">Plantation</button><button data-v="aerial">Aerial</button>
+<button data-v="gate">Gate</button><button data-v="door">Main door</button><button data-v="park">Car parking</button><button data-v="garden">Front garden</button><button data-v="orchard">Plantation</button><button data-v="aerial">Aerial</button><button data-z="in">＋</button><button data-z="out">−</button>
 </div>
 <div class="pad">
 <button class="f" data-k="f">▲</button><button data-k="l">◀</button><button data-k="b">▼</button><button data-k="r">▶</button>
@@ -122,11 +122,25 @@ function fit(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=
 addEventListener('resize',fit);fit();
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(st.mode==='aerial'&&'wasd'.includes(e.key.toLowerCase()))go('gate')});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-let drag=null;
-C.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];C.setPointerCapture(e.pointerId)});
-C.addEventListener('pointermove',e=>{if(!drag||st.mode!=='walk')return;st.yaw+=(e.clientX-drag[0])*0.005;st.pitch=Math.max(-1.1,Math.min(1.1,st.pitch-(e.clientY-drag[1])*0.004));drag=[e.clientX,e.clientY]});
-C.addEventListener('pointerup',()=>drag=null);
+let drag=null,pinch=null;
+const pointers=new Map();
+function zoomBy(amount){cam.fov=Math.max(30,Math.min(90,cam.fov+amount));cam.updateProjectionMatrix()}
+function pointerDistance(){const p=[...pointers.values()];return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}
+C.addEventListener('pointerdown',e=>{
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});C.setPointerCapture(e.pointerId);
+ if(pointers.size===1)drag={x:e.clientX,y:e.clientY};
+ if(pointers.size===2){drag=null;pinch={distance:pointerDistance(),fov:cam.fov}}
+});
+C.addEventListener('pointermove',e=>{
+ if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size>=2&&pinch){cam.fov=Math.max(30,Math.min(90,pinch.fov*pinch.distance/pointerDistance()));cam.updateProjectionMatrix();return}
+ if(!drag||st.mode!=='walk')return;st.yaw+=(e.clientX-drag.x)*0.005;st.pitch=Math.max(-1.1,Math.min(1.1,st.pitch-(e.clientY-drag.y)*0.004));drag={x:e.clientX,y:e.clientY}
+});
+function releasePointer(e){pointers.delete(e.pointerId);pinch=null;
+ const remaining=[...pointers.values()][0];drag=remaining?{x:remaining.x,y:remaining.y}:null}
+C.addEventListener('pointerup',releasePointer);C.addEventListener('pointercancel',releasePointer);
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{b.dataset.v==='aerial'?st.mode='aerial':go(b.dataset.v)});
+document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>zoomBy(b.dataset.z==='in'?-5:5));
 document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;
  const on=e=>{e.preventDefault();if(st.mode==='aerial')go('gate');pad[k]=true;b.setPointerCapture(e.pointerId)};
  const off=e=>{pad[k]=false;if(b.hasPointerCapture(e.pointerId))b.releasePointerCapture(e.pointerId)};
