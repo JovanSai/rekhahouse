@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Home walkthrough</title>
+<meta name="claude:search" content="A 3D walk-through of a small home compound. You enter through a big front gate and walk around the driveway, car parking shed, front flower garden with an amla tree, fruit tree plantation, kitchen garden and flower border. Works with keyboard, mouse drag or touch buttons. Similar to a virtual house tour or 3D site plan.">
+<style>
+:root{--ink:#1f2a24;--chip:rgba(255,255,255,.9);--line:rgba(0,0,0,.18);--bg:#cfe8f5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#eef2ea;--chip:rgba(24,34,28,.9);--line:rgba(255,255,255,.25);--bg:#14201a}}
+:root[data-theme="dark"]{--ink:#eef2ea;--chip:rgba(24,34,28,.9);--line:rgba(255,255,255,.25);--bg:#14201a}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,Arial,sans-serif;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.chip{position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 10px);right:10px;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px;line-height:20px}
+.bar{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+button{font:inherit;font-size:14px;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px}
+.pad{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:8px}
+.pad button{border-radius:14px;padding:0;font-size:22px;touch-action:none}
+.pad .f{grid-column:2}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="chip" id="t">Home walkthrough. Drag to look, W A S D or arrow keys to walk. You can’t go inside the house yet.</div>
+<div class="bar" id="bar">
+<button data-v="gate">Gate</button><button data-v="door">Main door</button><button data-v="park">Car parking</button><button data-v="garden">Front garden</button><button data-v="orchard">Plantation</button><button data-v="aerial">Aerial</button>
+</div>
+<div class="pad">
+<button class="f" data-k="f">▲</button><button data-k="l">◀</button><button data-k="b">▼</button><button data-k="r">▶</button>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const C=document.getElementById('c');
+const S=new THREE.Scene();S.background=new THREE.Color(0xbfe3f5);S.fog=new THREE.Fog(0xbfe3f5,28,80);
+const R=new THREE.WebGLRenderer({canvas:C,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;
+const cam=new THREE.PerspectiveCamera(68,1,0.1,200);cam.rotation.order='YXZ';
+S.add(new THREE.HemisphereLight(0xffffff,0x7a9a62,0.75));
+const sun=new THREE.DirectionalLight(0xfff2d6,0.8);sun.position.set(-12,22,14);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-24;sc.right=24;sc.top=24;sc.bottom=-24;sc.far=80;S.add(sun);
+const mats={};const L=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
+const gB=new THREE.BoxGeometry(1,1,1),gS=new THREE.SphereGeometry(1,12,10),gC=new THREE.CylinderGeometry(1,1,1,10);
+function add(g,c,x,y,z,sx,sy,sz,sh){const m=new THREE.Mesh(g,L(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);if(sh!==false){m.castShadow=true;m.receiveShadow=true}S.add(m);return m}
+const B=(w,h,d,c,x,y,z)=>add(gB,c,x,y,z,w,h,d);
+const Cy=(r,h,c,x,y,z)=>add(gC,c,x,y,z,r,h,r);
+const Sp=(r,c,x,y,z)=>add(gS,c,x,y,z,r,r,r);
+let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+function label(txt,x,y,z){const k=document.createElement('canvas');k.width=320;k.height=64;const g=k.getContext('2d');
+g.fillStyle='rgba(255,255,255,.92)';g.fillRect(0,0,320,64);g.strokeStyle='#1f2a24';g.lineWidth=3;g.strokeRect(0,0,320,64);
+g.fillStyle='#1f2a24';g.font='bold 28px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,160,34);
+const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(k)}));s.position.set(x,y,z);s.scale.set(3.2,0.64,1);S.add(s)}
+// ground, road
+add(gB,0x8fbf6a,0,-0.05,0,30,0.1,15,false).receiveShadow=true;
+add(gB,0xd9cfb4,0,-0.07,30,200,0.1,60,false);
+add(gB,0x55565a,0,-0.04,11,200,0.1,4.2,false);
+// compound wall
+const WC=0xe8dcc4;
+B(30,1.8,0.25,WC,0,0.9,-7.5);B(0.25,1.8,15,WC,-15,0.9,0);B(0.25,1.8,15,WC,15,0.9,0);
+B(17.93,1.8,0.25,WC,-6.04,0.9,7.5);B(8.02,1.8,0.25,WC,10.99,0.9,7.5);
+B(0.45,2.3,0.45,0x8a4b1f,2.93,1.15,7.5);B(0.45,2.3,0.45,0x8a4b1f,6.98,1.15,7.5);
+B(0.1,1.7,2,0xc0651f,2.7,0.95,6.4);B(0.1,1.7,2,0xc0651f,7.2,0.95,6.4);
+label('Entry: big gate',4.96,3.1,8.2);
+// house
+B(22.1,3.4,8.2,0xf3e9d8,3.93,1.7,-0.25);B(22.6,0.3,8.7,0xb85c38,3.93,3.55,-0.25);
+B(1.2,2.2,0.12,0x6b3e1e,4.96,1.1,3.93);B(2.6,0.14,1.3,0xb85c38,4.96,2.5,4.5);
+[-4.5,-1.5,1.5,8.5,11.5,13.7].forEach(x=>B(1.5,1.1,0.1,0x7fb6d9,x,1.8,3.95));
+label('Main door',4.96,3.9,4.6);
+// driveway
+B(4.05,0.05,3.63,0x8c8a84,4.96,0.03,5.69);B(8.02,0.05,3,0x8c8a84,10.99,0.03,5.7);
+// car shed + car
+[[9.5,4.3],[14.9,4.3],[9.5,7.1],[14.9,7.1]].forEach(p=>Cy(0.09,2.6,0x6a5a3a,p[0],1.3,p[1]));
+B(5.8,0.14,3.3,0x8a4b1f,12.2,2.65,5.7);
+B(4.2,0.6,1.8,0x2f5d9e,12.2,0.7,5.7);B(2.2,0.55,1.6,0x9fc3e6,12,1.27,5.7);
+[[-1.4,-0.9],[-1.4,0.9],[1.4,-0.9],[1.4,0.9]].forEach(w=>{const m=Cy(0.33,0.25,0x222222,12.2+w[0],0.33,5.7+w[1]);m.rotation.x=Math.PI/2});
+label('Car parking',12.2,3.5,5.7);
+// trees
+const TC=[];
+function tree(x,z,s,cc,fc,n){Cy(0.16*s,2*s,0x6b4a2b,x,s,z);TC.push([x,z,0.55*s]);
+[[0,2.6,0,1.1],[0.5,2.2,0.2,0.8],[-0.5,2.3,-0.2,0.85],[0.1,3.1,0.2,0.75]].forEach(p=>Sp(p[3]*s,cc,x+p[0]*s,p[1]*s,z+p[2]*s));
+for(let i=0;i<n;i++){const a=rnd()*6.28,r=(0.8+rnd()*0.5)*s;Sp(0.07*s,fc,x+Math.cos(a)*r,(2+rnd()*1.2)*s,z+Math.sin(a)*r)}}
+tree(-3.5,5.6,1,0x8fbf5a,0xc4d96b,30);label('Usiri (amla) tree',-3.5,4.7,5.6);
+[[-13.5,0.9],[-9.6,0.9],[-13.5,3.5],[-9.6,3.5]].forEach(p=>tree(p[0],p[1],1.15,0x4f9a45,0xf0a030,12));
+label('Fruit tree plantation',-11.5,5,2.2);
+// front garden small flowers
+const FC=[0xf2c14e,0xe86a8a,0xffffff,0xe8873a,0xb06ad8];
+function flower(x,z){const h=0.22+rnd()*0.2;Cy(0.02,h,0x3f7d32,x,h/2,z);Sp(0.09+rnd()*0.05,FC[(rnd()*5)|0],x,h+0.05,z)}
+B(9.2,0.12,0.9,0x7a5a3a,-1.9,0.06,4.45);B(9.2,0.12,0.9,0x7a5a3a,-1.9,0.06,6.8);
+for(let x=-6.2;x<2.6;x+=0.3){flower(x+rnd()*0.1,4.2+rnd()*0.5);flower(x+rnd()*0.1,6.55+rnd()*0.5)}
+label('Small flower plants',-0.8,1.2,5.6);
+// kitchen garden
+for(let r=0;r<3;r++)for(let c=0;c<2;c++){const x=-13+c*2.9,z=-6-r*0;const zz=-6.2+r*1.55;B(2.5,0.25,0.9,0x7a5a3a,x,0.13,zz);B(2.3,0.3,0.6,0x5fa046,x,0.35,zz)}
+label('Kitchen garden',-11.6,1.3,-3.2);
+// back border shrubs
+for(let x=-6.4;x<14.6;x+=1.3){Sp(0.45,0x6fa85a,x,0.5,-5.6);Sp(0.12,FC[(rnd()*5)|0],x+0.2,0.95,-5.4)}
+// walking
+const st={x:4.96,z:11,yaw:0,pitch:0,mode:'walk'},keys={},pad={};
+const V={gate:{x:4.96,z:11,yaw:0},door:{x:4.96,z:6.2,yaw:0},park:{x:7.8,z:5.7,yaw:-Math.PI/2},garden:{x:1.8,z:5.5,yaw:Math.PI/2},orchard:{x:-5,z:3,yaw:Math.PI/2+0.2}};
+function ok(x,z){
+ if(z>7.15){if(z>14)return false;if(z>7.9)return true;return x>3.3&&x<6.6}
+ if(x<-14.6||x>14.6||z<-7.1)return false;
+ if(x>-7.5&&z<4.2&&z>-4.7)return false;
+ if(x>9.9&&x<14.5&&z>4.6&&z<6.8)return false;
+ for(const t of TC)if(Math.hypot(x-t[0],z-t[1])<t[2]+0.4)return false;
+ return true}
+function go(v){st.mode='walk';Object.assign(st,V[v],{pitch:0})}
+let last=performance.now();
+function loop(n){const dt=Math.min((n-last)/1000,0.1);last=n;
+ const f=(keys.w||keys.arrowup||pad.f?1:0)-(keys.s||keys.arrowdown||pad.b?1:0);
+ const turn=(keys.arrowleft||pad.l?1:0)-(keys.arrowright||pad.r?1:0);
+ const side=(keys.d?1:0)-(keys.a?1:0);
+ if(st.mode==='walk'){st.yaw+=turn*1.7*dt;
+  const sp=(keys.shift?5:2.8)*dt,fx=-Math.sin(st.yaw),fz=-Math.cos(st.yaw);
+  const dx=(fx*f+Math.cos(st.yaw)*side)*sp,dz=(fz*f-Math.sin(st.yaw)*side)*sp;
+  if(ok(st.x+dx,st.z))st.x+=dx;if(ok(st.x,st.z+dz))st.z+=dz;
+  cam.position.set(st.x,1.65,st.z);cam.rotation.set(st.pitch,st.yaw,0)}
+ else{cam.position.set(2,30,24);cam.lookAt(0,0,0)}
+ R.render(S,cam);requestAnimationFrame(loop)}
+function fit(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',fit);fit();
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(st.mode==='aerial'&&'wasd'.includes(e.key.toLowerCase()))go('gate')});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let drag=null;
+C.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];C.setPointerCapture(e.pointerId)});
+C.addEventListener('pointermove',e=>{if(!drag||st.mode!=='walk')return;st.yaw-=(e.clientX-drag[0])*0.005;st.pitch=Math.max(-1.1,Math.min(1.1,st.pitch-(e.clientY-drag[1])*0.004));drag=[e.clientX,e.clientY]});
+C.addEventListener('pointerup',()=>drag=null);
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{b.dataset.v==='aerial'?st.mode='aerial':go(b.dataset.v)});
+document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;
+ const on=e=>{e.preventDefault();if(st.mode==='aerial')go('gate');pad[k]=true},off=()=>pad[k]=false;
+ b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off)});
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
